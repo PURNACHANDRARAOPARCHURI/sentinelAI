@@ -1,0 +1,11 @@
+# Build context of the demo Space (copied to the Space root as .dockerignore by publish_space.py).
+# Unlike the root .dockerignore, the frontend and the trained bundle ARE baked into this image.
+**/.venv
+**/__pycache__
+**/*.pyc
+**/node_modules
+frontend/dist
+**/*.gguf
+.env
+.env.*
+!.env.example

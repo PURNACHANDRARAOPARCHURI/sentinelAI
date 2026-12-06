@@ -14,6 +14,7 @@ import asyncio
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 os.environ.setdefault("DATA_BACKEND", "memory")
 os.environ.setdefault("LLM_PROVIDER", "none")
@@ -72,9 +73,14 @@ async def main() -> None:
             except Exception as e:  # noqa: BLE001
                 print("graph job:", e)
 
-    app = create_app(a)
+    app: Any = create_app(a)
+    if frontend_dir := os.environ.get("FRONTEND_DIR"):  # public demo: React build + /api on one port
+        from app.scripts.demo_site import with_frontend
+
+        app = with_frontend(app, frontend_dir)
     port = int(os.environ.get("PORT", "8000"))
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
+    host = os.environ.get("HOST", "127.0.0.1")
+    server = uvicorn.Server(uvicorn.Config(app, host=host, port=port, log_level="warning"))
     tasks = [asyncio.create_task(worker.run(stop)), asyncio.create_task(graph_loop())]
     try:
         await server.serve()

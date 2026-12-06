@@ -103,7 +103,7 @@ export default function CasePage() {
               <Alert tone="warn">Decided in degraded mode: {d.degraded.join(", ")}</Alert>
             )}
           </div>
-          <ScoreGauge score={d.final_score} />
+          {d.final_score != null && <ScoreGauge score={d.final_score} />}
         </CardContent>
       </Card>
 
@@ -214,7 +214,11 @@ export default function CasePage() {
             <CardTitle>Score breakdown</CardTitle>
           </CardHeader>
           <CardContent>
-            <BreakdownBars b={d.breakdown} />
+            {d.breakdown ? (
+              <BreakdownBars b={d.breakdown} />
+            ) : (
+              <p className="text-sm text-muted-foreground">No score breakdown recorded for this case.</p>
+            )}
           </CardContent>
         </Card>
         <Card>
