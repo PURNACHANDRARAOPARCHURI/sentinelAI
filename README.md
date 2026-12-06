@@ -4,10 +4,10 @@ Multi-layer AI fraud detection for Indian banking payments (UPI, IMPS, NEFT, RTG
 
 Designed and built by **[Purna Chandra Rao Parchuri](https://github.com/PURNACHANDRARAOPARCHURI)**.
 
-[![Open the live demo on Hugging Face Spaces](https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-md.svg)](https://purnap909-sentinelai.hf.space)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/PURNACHANDRARAOPARCHURI/SentinelAI)
 
 ## Live demo
-**Try it in your browser: https://purnap909-sentinelai.hf.space** (Space page: [huggingface.co/spaces/Purnap909/SentinelAI](https://huggingface.co/spaces/Purnap909/SentinelAI))
+The whole app (website + API + models) runs as one free Render web service. Click **Deploy to Render** above to start a copy in one click; the first build takes about 15 minutes. Details: [Render: the live demo](#render-the-live-demo-free).
 
 Log in with one of the demo accounts (password `Sentinel@123`):
 
@@ -18,8 +18,8 @@ Log in with one of the demo accounts (password `Sentinel@123`):
 | Admin | `admin@sentinel.demo` | Monitoring, rules, audit log |
 
 About the demo:
-- **No real SMS or e-mail is sent.** One-time passwords appear at [/demo-inbox](https://purnap909-sentinelai.hf.space/demo-inbox).
-- **It runs on the free CPU tier.** Data is synthetic and in memory, and is reset whenever the Space restarts. After a period without visitors the Space goes to sleep; the first visit then takes a minute or two to wake it.
+- **No real SMS or e-mail is sent.** One-time passwords appear at `/demo-inbox` on the same site.
+- **It runs on Render's free plan (0.1 CPU, 512 MB RAM).** Data is synthetic and in memory, and resets whenever the service restarts. After 15 minutes without visitors the service sleeps, and the next visit takes a minute or two to wake it. Decisions are also slower than in the [latency budget](#latency-budget), which was measured on a normal CPU.
 - **Explanations are templated.** The local LLM doesn't fit the free tier, so explanations come from SHAP and the agents' reasons instead of the LLM.
 - **Never enter real personal or banking details.**
 
@@ -234,13 +234,12 @@ The app falls back to the stock models if either fine-tuned file is missing or f
 
 All images used are multi-arch (amd64/arm64). Re-check the llama.cpp server image tag if a pull fails on ARM.
 
-### Hugging Face Space: the live demo (no accounts needed)
-The [live demo](#live-demo) is one Docker container on a free CPU Space: the React build and the API on one port, on the in-memory data layer, seeded with synthetic data on start ([deploy/demo/](deploy/demo/)). To publish your own copy:
-```bash
-hf auth login                          # once, with a Hugging Face token that has write access
-python deploy/demo/publish_space.py    # uploads the committed code + the trained bundle from artifacts/
-```
-The Space builds the image itself; the first build takes about 10–15 minutes.
+### Render: the live demo (free)
+The [live demo](#live-demo) is one Docker container ([deploy/demo/Dockerfile](deploy/demo/Dockerfile)): the React build and the API on one port, on the in-memory data layer, seeded with synthetic data on start. The model bundle is trained during the image build, so nothing outside git is needed. [render.yaml](render.yaml) describes it as a free Render web service:
+1. Click **Deploy to Render** at the top of this page (or *New → Blueprint* in the Render dashboard and pick this repository).
+2. Approve the blueprint. The first build takes about 15 minutes; after that, every push to `main` redeploys automatically.
+
+The same image runs as a Hugging Face Docker Space (`hf auth login`, then `python deploy/demo/publish_space.py`), but Hugging Face now requires a PRO subscription for Docker Spaces.
 
 ### Hugging Face Space (API-only fallback)
 A free CPU Space can run the API container alone, using the managed Neon, Upstash and Qdrant:

@@ -1,0 +1,17 @@
+# Render Blueprint: the free live demo (README section "Live demo").
+# One Docker web service built from deploy/demo/Dockerfile: React build + API on one port,
+# in-memory data seeded with synthetic data on start, models trained during the build.
+# Free plan: 512 MB RAM, sleeps after 15 minutes without traffic (the next visit wakes it).
+services:
+  - type: web
+    name: sentinelai
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/demo/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/healthz
+    autoDeploy: true
+    envVars:
+      - key: DEV_SEED_ROWS
+        value: "2000"

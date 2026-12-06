@@ -1,13 +1,13 @@
-# SentinelAI public demo - Hugging Face Space (Docker SDK, free CPU tier).
+# SentinelAI public demo: one container, one port.
 #
-# One container, one port (7860): the React build and the FastAPI app served by
-# app.scripts.dev_server + app.scripts.demo_site, on the in-memory data layer
-# (SQLite + fakeredis + local Qdrant), seeded with synthetic demo data on every start.
+# The React build and the FastAPI app are served together by app.scripts.dev_server + app.scripts.demo_site,
+# on the in-memory data layer (SQLite + fakeredis + local Qdrant), seeded with synthetic data on every start.
 # No accounts, no external services, no real SMS/e-mail: OTPs show up at /demo-inbox.
-# Explanations are templated (LLM_PROVIDER=none): there is no room for the 4B LLM on the free tier.
+# Explanations are templated (LLM_PROVIDER=none): the 4B LLM does not fit a free instance.
 #
-# Published by deploy/demo/publish_space.py, which copies this file to the Space root
-# together with the trained bundle from artifacts/ (not in git).
+# Built from the repo root:  docker build -f deploy/demo/Dockerfile .
+# Used by render.yaml (Render free web service) and deploy/demo/publish_space.py (Hugging Face Space).
+# The model bundle is trained during the build (`train_all --fast`), so nothing outside git is needed.
 
 FROM node:20-slim AS web
 WORKDIR /web
@@ -18,9 +18,9 @@ RUN npm run build
 
 FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
-    DATA_BACKEND=memory LLM_PROVIDER=none HOST=0.0.0.0 PORT=7860 DEV_SEED_ROWS=5000 \
+    DATA_BACKEND=memory LLM_PROVIDER=none HOST=0.0.0.0 PORT=7860 DEV_SEED_ROWS=2000 \
     FRONTEND_DIR=/home/user/app/web PYTHONPATH=/home/user/app:/home/user/app/backend \
-    EMBED_MODEL_DIR=/home/user/app/artifacts/embed/sentinel-bge-small \
+    LOKY_MAX_CPU_COUNT=1 OMP_NUM_THREADS=1 \
     HF_HOME=/home/user/.cache/hf FASTEMBED_CACHE_PATH=/home/user/.cache/fastembed
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
  && rm -rf /var/lib/apt/lists/* \
@@ -31,11 +31,11 @@ RUN pip install -r backend/requirements.txt fakeredis==2.26.2 aiosqlite==0.20.0 
  && python -m spacy download en_core_web_sm
 COPY --chown=user backend/ backend/
 COPY --chown=user ml/ ml/
-COPY --chown=user artifacts/ artifacts/
-COPY --chown=user --from=web /web/dist web/
 USER user
-# BM25 sparse model for hybrid RAG search (the dense embedder ships in artifacts/embed)
-RUN python -c "from fastembed import SparseTextEmbedding; SparseTextEmbedding('Qdrant/bm25')"
+# embedders for RAG (dense + BM25), then the bootstrap model bundle on the built-in INR simulator
+RUN python -c "from fastembed import TextEmbedding, SparseTextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5'); SparseTextEmbedding('Qdrant/bm25')" \
+ && OMP_NUM_THREADS=4 LOKY_MAX_CPU_COUNT=4 python -m ml.train_all --dataset synth_upi --fast
+COPY --chown=user --from=web /web/dist web/
 EXPOSE 7860
 # A fresh random JWT secret on every start: sessions never outlive the in-memory data anyway.
 CMD ["sh", "-c", "JWT_SECRET=$(python -c 'import secrets; print(secrets.token_hex(32))') exec python -m app.scripts.dev_server"]

@@ -8,7 +8,10 @@
 **/.mypy_cache
 **/.ruff_cache
 **/node_modules
-frontend/
+# frontend sources are only needed by deploy/demo/Dockerfile (compose builds the frontend from ./frontend)
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
 artifacts/
 data/
 dist/

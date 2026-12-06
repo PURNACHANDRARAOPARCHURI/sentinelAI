@@ -5,9 +5,11 @@
 
 What is uploaded:
   * the committed code only (`git archive HEAD`): nothing uncommitted, no local .env files
-  * deploy/demo/Dockerfile, SPACE_README.md and dockerignore as the Space's Dockerfile, README.md, .dockerignore
-  * the current trained bundle (artifacts/models/CURRENT) and the fine-tuned embedder - these are not in git
-The Space then builds the image and starts the demo on its own (first build: about 10-15 minutes).
+  * deploy/demo/Dockerfile and SPACE_README.md as the Space's Dockerfile and README.md
+The Space then builds the image (training the bootstrap bundle) and starts the demo (first build: ~15 minutes).
+
+Note: Hugging Face now hosts Docker Spaces on cpu-basic only with a PRO subscription.
+The free route is Render: see render.yaml and the README section "Live demo".
 """
 
 from __future__ import annotations
@@ -25,7 +27,6 @@ from huggingface_hub import HfApi
 ROOT = Path(__file__).resolve().parents[2]
 SKIP_TOP = {"docs", ".github", ".vscode", ".env.selfhost"}
 SKIP_SUFFIXES = (".pdf", ".jpg", ".jpeg", ".png")
-EMBEDDER = "artifacts/embed/sentinel-bge-small"
 
 
 def stage(dst: Path) -> None:
@@ -42,15 +43,7 @@ def stage(dst: Path) -> None:
     demo = ROOT / "deploy" / "demo"
     shutil.copy(demo / "Dockerfile", dst / "Dockerfile")
     shutil.copy(demo / "SPACE_README.md", dst / "README.md")
-    shutil.copy(demo / "dockerignore", dst / ".dockerignore")
-
-    models = ROOT / "artifacts" / "models"
-    current = (models / "CURRENT").read_text().strip()
-    shutil.copytree(models / current, dst / "artifacts" / "models" / current)
-    (dst / "artifacts" / "models" / "CURRENT").write_text(current + "\n")
-    if (ROOT / EMBEDDER).is_dir():
-        shutil.copytree(ROOT / EMBEDDER, dst / EMBEDDER)
-    print(f"staged commit {_head()} + bundle {current}")
+    print(f"staged commit {_head()}")
 
 
 def _head() -> str:
