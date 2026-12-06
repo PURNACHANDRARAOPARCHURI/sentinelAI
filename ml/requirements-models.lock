@@ -1,0 +1,11 @@
+# Libraries whose versions are baked into saved model files (xgb.json, lgb.txt, cat.cbm, *.joblib pickles).
+# The API image (backend/requirements.txt) and every training environment (Kaggle, local) install EXACTLY
+# these, so a bundle trained anywhere loads in the API. Checked: wheels exist for CPython 3.11 and 3.13.
+# Change them together, then retrain.
+numpy==2.1.3
+pandas==2.2.3
+scikit-learn==1.6.1
+xgboost==2.1.4
+lightgbm==4.6.0
+catboost==1.2.8
+joblib==1.4.2

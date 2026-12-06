@@ -1,0 +1,58 @@
+{
+  "uid": "sentinel-main",
+  "title": "SentinelAI - Overview",
+  "schemaVersion": 39,
+  "time": { "from": "now-6h", "to": "now" },
+  "refresh": "30s",
+  "panels": [
+    {
+      "id": 1, "type": "timeseries", "title": "Decision latency p50 / p95 (s)",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        { "refId": "A", "expr": "histogram_quantile(0.5, sum(rate(sentinel_decision_seconds_bucket[5m])) by (le))", "legendFormat": "p50" },
+        { "refId": "B", "expr": "histogram_quantile(0.95, sum(rate(sentinel_decision_seconds_bucket[5m])) by (le))", "legendFormat": "p95" }
+      ]
+    },
+    {
+      "id": 2, "type": "timeseries", "title": "Stage latency p95 (s)",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        { "refId": "A", "expr": "histogram_quantile(0.95, sum(rate(sentinel_stage_seconds_bucket[5m])) by (le, stage))", "legendFormat": "{{stage}}" }
+      ]
+    },
+    {
+      "id": 3, "type": "timeseries", "title": "Decisions per minute",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "targets": [
+        { "refId": "A", "expr": "sum(rate(sentinel_decisions_total[5m])) by (decision) * 60", "legendFormat": "{{decision}}" }
+      ]
+    },
+    {
+      "id": 4, "type": "stat", "title": "Service up",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "targets": [ { "refId": "A", "expr": "sentinel_service_up", "legendFormat": "{{service}}" } ]
+    },
+    {
+      "id": 5, "type": "gauge", "title": "Upstash monthly budget used",
+      "gridPos": { "x": 0, "y": 16, "w": 8, "h": 7 },
+      "fieldConfig": { "defaults": { "unit": "percentunit", "max": 1, "min": 0 } },
+      "targets": [ { "refId": "A", "expr": "sentinel_upstash_commands_month / sentinel_upstash_commands_budget" } ]
+    },
+    {
+      "id": 6, "type": "timeseries", "title": "Agent timeouts",
+      "gridPos": { "x": 8, "y": 16, "w": 8, "h": 7 },
+      "targets": [ { "refId": "A", "expr": "sum(rate(sentinel_agent_timeouts_total[5m])) by (agent)", "legendFormat": "{{agent}}" } ]
+    },
+    {
+      "id": 7, "type": "timeseries", "title": "Outbox pending",
+      "gridPos": { "x": 16, "y": 16, "w": 8, "h": 7 },
+      "targets": [ { "refId": "A", "expr": "sentinel_outbox_pending" } ]
+    },
+    {
+      "id": 8, "type": "logs", "title": "API errors (Loki)",
+      "gridPos": { "x": 0, "y": 23, "w": 24, "h": 8 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "targets": [ { "refId": "A", "expr": "{service=\"api\"} |= \"error\"" } ]
+    }
+  ]
+}

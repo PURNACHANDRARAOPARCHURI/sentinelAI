@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 33% 98%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --primary: 220 80% 31%; /* banking navy */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 214 32% 93%;
+    --secondary-foreground: 222 47% 15%;
+    --muted: 214 32% 94%;
+    --muted-foreground: 215 16% 40%;
+    --accent: 199 89% 94%;
+    --accent-foreground: 220 80% 25%;
+    --destructive: 0 72% 46%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 28% 87%;
+    --input: 214 28% 84%;
+    --ring: 220 80% 40%;
+    --radius: 0.6rem;
+    --approve: 152 62% 34%;
+    --stepup: 36 92% 44%;
+    --review: 0 72% 48%;
+  }
+  .dark {
+    --background: 222 47% 7%;
+    --foreground: 210 30% 95%;
+    --card: 222 40% 10%;
+    --card-foreground: 210 30% 95%;
+    --primary: 213 90% 62%;
+    --primary-foreground: 222 47% 8%;
+    --secondary: 220 30% 17%;
+    --secondary-foreground: 210 30% 92%;
+    --muted: 220 30% 15%;
+    --muted-foreground: 215 20% 68%;
+    --accent: 217 40% 20%;
+    --accent-foreground: 210 30% 95%;
+    --destructive: 0 70% 56%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 25% 20%;
+    --input: 220 25% 24%;
+    --ring: 213 90% 62%;
+    --approve: 152 55% 48%;
+    --stepup: 38 95% 56%;
+    --review: 0 80% 62%;
+  }
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "tnum";
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
+  }
+}

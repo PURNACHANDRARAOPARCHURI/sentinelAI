@@ -1,0 +1,37 @@
+groups:
+  - name: sentinel
+    rules:
+      - alert: DecisionLatencyP95High
+        expr: histogram_quantile(0.95, sum(rate(sentinel_decision_seconds_bucket[5m])) by (le)) > 3
+        for: 5m
+        labels: { severity: warning }
+        annotations: { summary: "Decision p95 latency above 3 s" }
+
+      - alert: DecisionLatencyBudgetBreached
+        expr: histogram_quantile(0.99, sum(rate(sentinel_decision_seconds_bucket[5m])) by (le)) > 5
+        for: 2m
+        labels: { severity: critical }
+        annotations: { summary: "Decision p99 latency above the 5 s hard limit" }
+
+      - alert: ServiceDegraded
+        expr: max by (service) (sentinel_service_up) == 0
+        for: 2m
+        labels: { severity: warning }
+        annotations: { summary: "{{ $labels.service }} is down; running in degraded mode" }
+
+      - alert: UpstashBudget80
+        expr: sentinel_upstash_commands_month / sentinel_upstash_commands_budget > 0.8
+        labels: { severity: warning }
+        annotations: { summary: "Upstash monthly command usage above 80%" }
+
+      - alert: OutboxBacklog
+        expr: sentinel_outbox_pending > 500
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "Outbox backlog not draining (Neon down?)" }
+
+      - alert: AgentTimeoutRate
+        expr: sum(rate(sentinel_agent_timeouts_total[10m])) / clamp_min(sum(rate(sentinel_agent_runs_total[10m])), 1) > 0.2
+        for: 10m
+        labels: { severity: warning }
+        annotations: { summary: "More than 20% of agent runs time out" }

@@ -1,0 +1,41 @@
+# secrets
+.env
+!.env.example
+!.env.selfhost
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# node
+node_modules/
+frontend/dist/
+playwright-report/
+test-results/
+
+# data / models (datasets stay as Parquet outside git)
+data/raw/
+data/processed/
+data/archive/
+artifacts/
+mlruns/
+models/*.gguf
+*.parquet
+
+.DS_Store
+dist/
+
+# Docker Desktop disk image
+DockerDesktopWSL/
+*.vhdx
+
+# training scratch / build caches
+catboost_info/
+*.tsbuildinfo

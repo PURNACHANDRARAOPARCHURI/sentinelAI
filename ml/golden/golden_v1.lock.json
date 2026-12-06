@@ -1,0 +1,25 @@
+{
+  "version": "golden_v1",
+  "fingerprint": {
+    "rows": 80720,
+    "eval_rows": 17586,
+    "eval_frauds": 915,
+    "eval_by_scenario": {
+      "account_takeover": 60,
+      "circular": 15,
+      "collect_request": 38,
+      "investment_scam": 114,
+      "legit_big_purchase": 32,
+      "legit_festival": 114,
+      "legit_new_phone": 262,
+      "legit_rent": 86,
+      "legit_travel": 138,
+      "mule_ring": 451,
+      "normal": 16039,
+      "qr_scam": 100,
+      "remote_access": 63,
+      "structuring": 74
+    },
+    "amount_total": 716892000.0
+  }
+}

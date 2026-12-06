@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1390" viewBox="0 0 1000 1390" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/></marker><marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#15803d"/></marker></defs>
+<rect width="1000" height="1390" fill="#ffffff"/>
+<text x="500.0" y="40" font-size="24" font-weight="bold" fill="#0f172a" text-anchor="middle">How a transaction flows through SentinelAI</text>
+<text x="500.0" y="66" font-size="13.5" font-weight="normal" fill="#475569" text-anchor="middle">POST /v1/transactions/check  –  the decision is returned first; explanation, persistence and notifications happen afterwards</text>
+<rect x="40" y="90" width="600" height="72" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+<circle cx="64" cy="114" r="13" fill="#2563eb"/>
+<text x="64" y="119" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle">1</text>
+<text x="86" y="119" font-size="16" font-weight="bold" fill="#111827" text-anchor="start">Customer submits a payment (React web app)</text>
+<text x="86" y="142" font-size="13" font-weight="normal" fill="#374151" text-anchor="start">amount  ·  type UPI / IMPS / NEFT / RTGS  ·  sender → receiver  ·  location  ·  device id</text>
+<line x1="340.0" y1="162" x2="340.0" y2="184" stroke="#4b5563" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="40" y="186" width="600" height="72" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+<circle cx="64" cy="210" r="13" fill="#059669"/>
+<text x="64" y="215" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle">2</text>
+<text x="86" y="215" font-size="16" font-weight="bold" fill="#111827" text-anchor="start">Caddy (HTTPS)  →  FastAPI API gateway</text>
+<text x="86" y="238" font-size="13" font-weight="normal" fill="#374151" text-anchor="start">JWT auth + role check  ·  rate limit  ·  input validation  ·  idempotent retry (client_txn_id)</text>
+<line x1="340.0" y1="258" x2="340.0" y2="280" stroke="#4b5563" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="40" y="282" width="600" height="90" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/>
+<circle cx="64" cy="306" r="13" fill="#7c3aed"/>
+<text x="64" y="311" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle">3</text>
+<text x="86" y="311" font-size="16" font-weight="bold" fill="#111827" text-anchor="start">Feature engineering (same code for training and serving)</text>
+<text x="86" y="334" font-size="13" font-weight="normal" fill="#374151" text-anchor="start">1 Redis pipeline: profile, velocity, graph features, config version (Postgres fallback)</text>
+<text x="86" y="352" font-size="13" font-weight="normal" fill="#374151" text-anchor="start">amount z-score  ·  new receiver/device/location  ·  balance errors  ·  IST hour  ·  account age</text>
+<line x1="340.0" y1="372" x2="340.0" y2="394" stroke="#4b5563" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="40" y="396" width="600" height="72" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+<circle cx="64" cy="420" r="13" fill="#ea580c"/>
+<text x="64" y="425" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle">4</text>
+<text x="86" y="425" font-size="16" font-weight="bold" fill="#111827" text-anchor="start">ML models</text>
+<text x="86" y="448" font-size="13" font-weight="normal" fill="#374151" text-anchor="start">XGBoost + LightGBM + CatBoost (calibrated)  +  ECOD anomaly score  +  SHAP top-3 reasons</text>
+<line x1="340.0" y1="468" x2="340.0" y2="490" stroke="#4b5563" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="40" y="492" width="600" height="90" rx="12" fill="#fdf2f8" stroke="#db2777" stroke-width="2"/>
+<circle cx="64" cy="516" r="13" fill="#db2777"/>
+<text x="64" y="521" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle">5</text>
+<text x="86" y="521" font-size="16" font-weight="bold" fill="#111827" text-anchor="start">Hard rules + stacker v1  →  initial risk score</text>
+<text x="86" y="544" font-size="13" font-weight="normal" fill="#374151" text-anchor="start">blacklists  ·  velocity limits  ·  amount caps</text>
+<text x="86" y="562" font-size="13" font-weight="normal" fill="#374151" text-anchor="start">counterparty watch-list: mule score, 1 hop from a blacklisted account</text>
+<line x1="340.0" y1="582" x2="340.0" y2="604" stroke="#4b5563" stroke-width="2.5" marker-end="url(#ah)"/>
+<polygon points="110.0,656 340.0,606 570.0,656 340.0,706" fill="#fefce8" stroke="#ca8a04" stroke-width="2"/>
+<text x="340.0" y="650" font-size="14" font-weight="bold" fill="#713f12" text-anchor="middle">score &lt; 0.3  AND  rules approve</text>
+<text x="340.0" y="670" font-size="14" font-weight="bold" fill="#713f12" text-anchor="middle">AND  no risky counterparty?</text>
+<line x1="570.0" y1="656" x2="688" y2="656" stroke="#15803d" stroke-width="2.5" marker-end="url(#ahg)"/>
+<text x="585.0" y="646" font-size="13" font-weight="bold" fill="#15803d" text-anchor="start">YES</text>
+<rect x="690" y="610" width="270" height="92" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+<text x="825.0" y="636" font-size="16" font-weight="bold" fill="#14532d" text-anchor="middle">Fast path  (~15-20 ms)</text>
+<text x="825.0" y="658" font-size="13" font-weight="normal" fill="#374151" text-anchor="middle">no agents, no LLM call</text>
+<text x="825.0" y="678" font-size="13" font-weight="normal" fill="#374151" text-anchor="middle">templated explanation</text>
+<line x1="825.0" y1="702" x2="825.0" y2="1040" stroke="#15803d" stroke-width="2.5" marker-end="url(#ahg)"/>
+<line x1="340.0" y1="706" x2="340.0" y2="732" stroke="#4b5563" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="352.0" y="726" font-size="13" font-weight="bold" fill="#b45309" text-anchor="start">NO  –  gray zone or risky</text>
+<rect x="40" y="734" width="600" height="150" rx="12" fill="#f0fdfa" stroke="#0d9488" stroke-width="2"/>
+<circle cx="64" cy="758" r="13" fill="#0d9488"/>
+<text x="64" y="763" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle">6</text>
+<text x="86" y="763" font-size="16" font-weight="bold" fill="#111827" text-anchor="start">LangGraph agents run in parallel (800 ms timeout each)</text>
+<rect x="55.0" y="778" width="135" height="80" rx="8" fill="#ffffff" stroke="#5eead4" stroke-width="2"/>
+<text x="122.5" y="804" font-size="14" font-weight="bold" fill="#115e59" text-anchor="middle">Behavioral</text>
+<text x="122.5" y="826" font-size="12" font-weight="normal" fill="#374151" text-anchor="middle">rolling customer</text>
+<text x="122.5" y="843" font-size="12" font-weight="normal" fill="#374151" text-anchor="middle">profile</text>
+<rect x="200.0" y="778" width="135" height="80" rx="8" fill="#ffffff" stroke="#5eead4" stroke-width="2"/>
+<text x="267.5" y="804" font-size="14" font-weight="bold" fill="#115e59" text-anchor="middle">Context</text>
+<text x="267.5" y="826" font-size="12" font-weight="normal" fill="#374151" text-anchor="middle">type, time of day,</text>
+<text x="267.5" y="843" font-size="12" font-weight="normal" fill="#374151" text-anchor="middle">distance</text>
+<rect x="345.0" y="778" width="135" height="80" rx="8" fill="#ffffff" stroke="#5eead4" stroke-width="2"/>
+<text x="412.5" y="804" font-size="14" font-weight="bold" fill="#115e59" text-anchor="middle">RAG evidence</text>
+<text x="412.5" y="826" font-size="12" font-weight="normal" fill="#374151" text-anchor="middle">Qdrant: RBI/NPCI</text>
+<text x="412.5" y="843" font-size="12" font-weight="normal" fill="#374151" text-anchor="middle">policies, past cases</text>
+<rect x="490.0" y="778" width="135" height="80" rx="8" fill="#ffffff" stroke="#5eead4" stroke-width="2"/>
+<text x="557.5" y="804" font-size="14" font-weight="bold" fill="#115e59" text-anchor="middle">Network graph</text>
+<text x="557.5" y="826" font-size="12" font-weight="normal" fill="#374151" text-anchor="middle">mule rings, fan-in/out,</text>
+<text x="557.5" y="843" font-size="12" font-weight="normal" fill="#374151" text-anchor="middle">hops to blacklist</text>
+<text x="340.0" y="876" font-size="12" font-weight="normal" fill="#0f766e" text-anchor="middle" font-style="italic">each agent returns score + confidence + reason</text>
+<line x1="340.0" y1="884" x2="340.0" y2="906" stroke="#4b5563" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="40" y="908" width="600" height="90" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+<circle cx="64" cy="932" r="13" fill="#dc2626"/>
+<text x="64" y="937" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle">7</text>
+<text x="86" y="937" font-size="16" font-weight="bold" fill="#111827" text-anchor="start">Stacker v2 aggregation + guardrails</text>
+<text x="86" y="960" font-size="13" font-weight="normal" fill="#374151" text-anchor="start">confidence-weighted (a timed-out agent gets no vote); rule floor applied</text>
+<text x="86" y="978" font-size="13" font-weight="normal" fill="#374151" text-anchor="start">guardrails: PII masking (regex + Presidio), schema check on agent output</text>
+<line x1="340.0" y1="998" x2="340.0" y2="1040" stroke="#4b5563" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="40" y="1042" width="920" height="72" rx="12" fill="#eef2ff" stroke="#4f46e5" stroke-width="2"/>
+<circle cx="64" cy="1066" r="13" fill="#4f46e5"/>
+<text x="64" y="1071" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle">8</text>
+<text x="86" y="1071" font-size="16" font-weight="bold" fill="#111827" text-anchor="start">Decision engine  –  the final score comes from the stacker, never from the LLM</text>
+<text x="86" y="1094" font-size="13" font-weight="normal" fill="#374151" text-anchor="start">thresholds chosen by expected cost in Rs. (fraud loss vs OTP friction vs analyst time), stored in settings</text>
+<line x1="187.0" y1="1114" x2="187.0" y2="1148" stroke="#4b5563" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="40" y="1150" width="294" height="104" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+<text x="187.0" y="1176" font-size="15" font-weight="bold" fill="#14532d" text-anchor="middle">APPROVE   score &lt; 0.3</text>
+<text x="187.0" y="1200" font-size="13" font-weight="normal" fill="#374151" text-anchor="middle">status PENDING_EXECUTION</text>
+<text x="187.0" y="1218" font-size="13" font-weight="normal" fill="#374151" text-anchor="middle">→ balance debited, payment executed</text>
+<text x="187.0" y="1236" font-size="13" font-weight="normal" fill="#374151" text-anchor="middle">→ success notification</text>
+<line x1="500.0" y1="1114" x2="500.0" y2="1148" stroke="#4b5563" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="353" y="1150" width="294" height="104" rx="12" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+<text x="500.0" y="1176" font-size="15" font-weight="bold" fill="#78350f" text-anchor="middle">STEP-UP OTP   0.3 – 0.7</text>
+<text x="500.0" y="1200" font-size="13" font-weight="normal" fill="#374151" text-anchor="middle">status AWAITING_OTP</text>
+<text x="500.0" y="1218" font-size="13" font-weight="normal" fill="#374151" text-anchor="middle">→ OTP sent by SMS or e-mail</text>
+<text x="500.0" y="1236" font-size="13" font-weight="normal" fill="#374151" text-anchor="middle">→ executed after the correct OTP</text>
+<line x1="813.0" y1="1114" x2="813.0" y2="1148" stroke="#4b5563" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="666" y="1150" width="294" height="104" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+<text x="813.0" y="1176" font-size="15" font-weight="bold" fill="#7f1d1d" text-anchor="middle">FLAG FOR REVIEW   ≥ 0.7</text>
+<text x="813.0" y="1200" font-size="13" font-weight="normal" fill="#374151" text-anchor="middle">status HELD_FOR_REVIEW</text>
+<text x="813.0" y="1218" font-size="13" font-weight="normal" fill="#374151" text-anchor="middle">→ analyst queue + live staff alert</text>
+<text x="813.0" y="1236" font-size="13" font-weight="normal" fill="#374151" text-anchor="middle">→ Confirm fraud / Mark legit / Escalate</text>
+<line x1="187.0" y1="1254" x2="187.0" y2="1280" stroke="#4b5563" stroke-width="2.5" marker-end="url(#ah)" stroke-dasharray="6 5"/>
+<line x1="500.0" y1="1254" x2="500.0" y2="1280" stroke="#4b5563" stroke-width="2.5" marker-end="url(#ah)" stroke-dasharray="6 5"/>
+<line x1="813.0" y1="1254" x2="813.0" y2="1280" stroke="#4b5563" stroke-width="2.5" marker-end="url(#ah)" stroke-dasharray="6 5"/>
+<rect x="40" y="1282" width="920" height="96" rx="12" fill="#f8fafc" stroke="#64748b" stroke-width="2" stroke-dasharray="7 5"/>
+<circle cx="64" cy="1306" r="13" fill="#64748b"/>
+<text x="64" y="1311" font-size="14" font-weight="bold" fill="#ffffff" text-anchor="middle">9</text>
+<text x="86" y="1311" font-size="16" font-weight="bold" fill="#111827" text-anchor="start">Response sent to the browser – then, in the background:</text>
+<text x="155.0" y="1342" font-size="14" font-weight="bold" fill="#334155" text-anchor="middle">LLM explanation</text>
+<text x="155.0" y="1362" font-size="12" font-weight="normal" fill="#475569" text-anchor="middle">Qwen3-4B, guardrail-checked, SSE</text>
+<text x="385.0" y="1342" font-size="14" font-weight="bold" fill="#334155" text-anchor="middle">Outbox worker</text>
+<text x="385.0" y="1362" font-size="12" font-weight="normal" fill="#475569" text-anchor="middle">Redis stream → Postgres (idempotent)</text>
+<text x="615.0" y="1342" font-size="14" font-weight="bold" fill="#334155" text-anchor="middle">Notifications</text>
+<text x="615.0" y="1362" font-size="12" font-weight="normal" fill="#475569" text-anchor="middle">e-mail / in-app, live staff feed</text>
+<text x="845.0" y="1342" font-size="14" font-weight="bold" fill="#334155" text-anchor="middle">Monitoring</text>
+<text x="845.0" y="1362" font-size="12" font-weight="normal" fill="#475569" text-anchor="middle">Prometheus, Grafana, audit log</text>
+</svg>

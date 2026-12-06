@@ -1,0 +1,225 @@
+# SentinelAI
+#   managed mode : docker compose up -d                       (Neon + Upstash + Qdrant Cloud via .env)
+#   offline mode : docker compose --env-file .env.selfhost --profile selfhost up -d
+#   observability: add --profile obs  (Langfuse)
+# The default profile contains NO local database.
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+    args:
+      WITH_LLM_GUARD: ${WITH_LLM_GUARD:-1}
+      PRELOAD_STOCK_EMBEDDER: ${PRELOAD_STOCK_EMBEDDER:-1}
+  image: sentinelai/backend:latest
+  env_file: ${ENV_FILE:-.env}
+  restart: unless-stopped
+  volumes:
+    - ./artifacts:/app/artifacts
+    - ./data:/app/data
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  # ------------------------------------------------------------------ edge
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      PUBLIC_HOSTNAME: ${PUBLIC_HOSTNAME:-localhost}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - frontend_dist:/srv/www:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      frontend: { condition: service_completed_successfully }
+      api: { condition: service_started }
+
+  # One-shot: builds the Vite bundle and copies it into the shared volume.
+  frontend:
+    build: { context: ./frontend }
+    image: sentinelai/frontend:latest
+    volumes: ["frontend_dist:/out"]
+    restart: "no"
+
+  # ------------------------------------------------------------------ app
+  api:
+    <<: *backend
+    # one line on purpose: a folded YAML scalar keeps the newlines of more-indented lines, which split
+    # the gunicorn flags into a separate shell command (gunicorn then bound to 127.0.0.1 only)
+    command: ["sh", "-c", "python -m app.scripts.wait_and_migrate && exec gunicorn app.main:app -k uvicorn.workers.UvicornWorker --workers 1 --bind 0.0.0.0:8000 --timeout 60 --graceful-timeout 20"]
+    # single instance by design: SSE broadcaster is in-process
+    expose: ["8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://localhost:8000/healthz',timeout=3).status==200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    deploy:
+      resources: { limits: { cpus: "1.5", memory: 4g } }
+
+  graph-worker:
+    <<: *backend
+    command: python -m app.workers.graph_worker
+    depends_on: [api]
+    deploy:
+      resources: { limits: { cpus: "0.5", memory: 1g } }
+
+  outbox-worker:
+    <<: *backend
+    command: python -m app.workers.outbox_worker
+    depends_on: [api]
+    deploy:
+      resources: { limits: { cpus: "0.5", memory: 512m } }
+
+  scheduler:
+    <<: *backend
+    command: python -m app.workers.scheduler
+    depends_on: [api]
+    deploy:
+      resources: { limits: { cpus: "0.25", memory: 512m } }
+
+  llama:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    restart: unless-stopped
+    # LLM_LOCAL_GGUF set and present in ./artifacts/llm -> serve the fine-tuned model from disk;
+    # otherwise download LLM_HF_REPO/LLM_HF_FILE (stock Qwen3-4B, or your own fine-tuned upload)
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        if [ -n "$$LLM_LOCAL_GGUF" ] && [ -f "/models/local/$$LLM_LOCAL_GGUF" ]; then
+          echo "serving local model /models/local/$$LLM_LOCAL_GGUF"
+          set -- -m "/models/local/$$LLM_LOCAL_GGUF"
+        else
+          [ -n "$$LLM_LOCAL_GGUF" ] && echo "WARNING: $$LLM_LOCAL_GGUF not found in ./artifacts/llm, using $$LLM_HF_REPO"
+          set -- --hf-repo "$$LLM_HF_REPO" --hf-file "$$LLM_HF_FILE"
+        fi
+        exec /app/llama-server "$$@" --alias "$$LLM_MODEL" --host 0.0.0.0 --port 8080           --threads "$$LLM_THREADS" --ctx-size 4096 --parallel 1 --n-predict "$$LLM_MAX_TOKENS" --jinja
+    environment:
+      HF_TOKEN: ${HF_TOKEN:-}
+      LLAMA_CACHE: /models
+      LLM_LOCAL_GGUF: ${LLM_LOCAL_GGUF:-}
+      LLM_HF_REPO: ${LLM_HF_REPO:-unsloth/Qwen3-4B-Instruct-2507-GGUF}
+      LLM_HF_FILE: ${LLM_HF_FILE:-Qwen3-4B-Instruct-2507-Q4_K_M.gguf}
+      LLM_MODEL: ${LLM_MODEL:-qwen3-4b-instruct}
+      LLM_THREADS: ${LLM_THREADS:-2}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-96}
+    volumes: ["llm_models:/models", "./artifacts/llm:/models/local:ro"]
+    expose: ["8080"]
+    deploy:
+      resources: { limits: { cpus: "2", memory: 6g } }
+
+  # ------------------------------------------------------------------ observability
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    restart: unless-stopped
+    volumes:
+      - ./infra/prometheus:/etc/prometheus:ro
+      - prom_data:/prometheus
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=15d"]
+    expose: ["9090"]
+
+  grafana:
+    image: grafana/grafana-oss:11.2.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_SERVER_ROOT_URL: "%(protocol)s://%(domain)s/grafana/"
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_SECURITY_ALLOW_EMBEDDING: "true"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    expose: ["3000"]
+    depends_on: [prometheus, loki]
+
+  loki:
+    image: grafana/loki:3.1.1
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./infra/loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki_data:/loki
+    expose: ["3100"]
+
+  promtail:
+    image: grafana/promtail:3.1.1
+    restart: unless-stopped
+    command: ["-config.file=/etc/promtail/promtail.yml"]
+    volumes:
+      - ./infra/loki/promtail.yml:/etc/promtail/promtail.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on: [loki]
+
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    restart: unless-stopped
+    expose: ["1025", "8025"]
+    ports: ["127.0.0.1:8025:8025"]
+
+  # ------------------------------------------------------------------ profile: obs
+  langfuse-db:
+    image: postgres:16-alpine
+    profiles: ["obs"]
+    environment: { POSTGRES_USER: langfuse, POSTGRES_PASSWORD: langfuse, POSTGRES_DB: langfuse }
+    volumes: ["langfuse_db:/var/lib/postgresql/data"]
+
+  langfuse:
+    image: langfuse/langfuse:2
+    profiles: ["obs"]
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://langfuse:langfuse@langfuse-db:5432/langfuse
+      NEXTAUTH_URL: http://localhost:3001
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:-change-me}
+      SALT: ${LANGFUSE_SALT:-change-me}
+      TELEMETRY_ENABLED: "false"
+    ports: ["127.0.0.1:3001:3000"]
+    depends_on: [langfuse-db]
+
+  # ------------------------------------------------------------------ profile: selfhost
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["selfhost"]
+    restart: unless-stopped
+    environment: { POSTGRES_USER: sentinel, POSTGRES_PASSWORD: sentinel, POSTGRES_DB: sentinel }
+    volumes: ["pg_data:/var/lib/postgresql/data"]
+    ports: ["127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"]  # host port; 5432 is often taken by a local PostgreSQL
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sentinel"]
+      interval: 5s
+      retries: 20
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    profiles: ["selfhost"]
+    restart: unless-stopped
+    command: ["valkey-server", "--appendonly", "yes", "--maxmemory", "512mb", "--maxmemory-policy", "noeviction"]
+    volumes: ["valkey_data:/data"]
+    ports: ["127.0.0.1:6379:6379"]
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    profiles: ["selfhost"]
+    restart: unless-stopped
+    volumes: ["qdrant_data:/qdrant/storage"]
+    ports: ["127.0.0.1:6333:6333"]
+
+volumes:
+  frontend_dist:
+  caddy_data:
+  caddy_config:
+  llm_models:
+  prom_data:
+  grafana_data:
+  loki_data:
+  langfuse_db:
+  pg_data:
+  valkey_data:
+  qdrant_data:

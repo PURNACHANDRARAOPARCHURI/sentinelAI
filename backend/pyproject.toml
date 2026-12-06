@@ -1,0 +1,37 @@
+[project]
+name = "sentinelai-backend"
+version = "1.0.0"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = ["migrations/versions", "*.ipynb"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC"]
+ignore = ["S101", "S311", "B008", "E501"]  # E501: `ruff format` owns line length; long strings/comments are fine
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "ml", "tests"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "B"]
+"**/scripts/**" = ["S603", "S105"]   # fixed-argv subprocess; demo password is intentional and printed
+"app/scripts/bootstrap.py" = ["S603"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+warn_unused_ignores = true
+check_untyped_defs = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+markers = [
+  "contract: adapter contract tests (need docker / managed creds)",
+  "chaos: chaos tests against a running stack",
+]
+addopts = "-m 'not contract and not chaos'"

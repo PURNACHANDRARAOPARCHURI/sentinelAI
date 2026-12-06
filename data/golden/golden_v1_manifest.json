@@ -1,0 +1,50 @@
+{
+  "version": "golden_v1",
+  "generator_version": 2,
+  "seed": 20261110,
+  "rows": 80720,
+  "eval_rows": 17586,
+  "eval_frauds": 915,
+  "eval_from_ts": 1756018329.7958038,
+  "eval_counts_by_scenario": {
+    "account_takeover": 60,
+    "circular": 15,
+    "collect_request": 38,
+    "investment_scam": 114,
+    "legit_big_purchase": 32,
+    "legit_festival": 114,
+    "legit_new_phone": 262,
+    "legit_rent": 86,
+    "legit_travel": 138,
+    "mule_ring": 451,
+    "normal": 16039,
+    "qr_scam": 100,
+    "remote_access": 63,
+    "structuring": 74
+  },
+  "thin_scenarios": [],
+  "content_sha256": "86a4a52373d377c1ab71f6490e330671480ca03d0acf8f6cf3329765f706e08f",
+  "fingerprint": {
+    "rows": 80720,
+    "eval_rows": 17586,
+    "eval_frauds": 915,
+    "eval_by_scenario": {
+      "account_takeover": 60,
+      "circular": 15,
+      "collect_request": 38,
+      "investment_scam": 114,
+      "legit_big_purchase": 32,
+      "legit_festival": 114,
+      "legit_new_phone": 262,
+      "legit_rent": 86,
+      "legit_travel": 138,
+      "mule_ring": 451,
+      "normal": 16039,
+      "qr_scam": 100,
+      "remote_access": 63,
+      "structuring": 74
+    },
+    "amount_total": 716892000.0
+  },
+  "note": "synthetic; measures regressions and per-typology coverage, not real-world accuracy"
+}

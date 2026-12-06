@@ -1,0 +1,31 @@
+# Build context for backend/Dockerfile is the repo root: send only source code.
+# Models/artifacts and data are mounted as volumes at runtime (docker-compose.yml), never baked in.
+**/.venv
+**/venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/node_modules
+frontend/
+artifacts/
+data/
+dist/
+mlruns/
+**/*.gguf
+**/*.onnx
+**/*.parquet
+**/*.safetensors
+.git
+.github
+.vscode
+.idea
+# secrets never go into an image
+.env
+.env.*
+!.env.example
+
+# Docker Desktop disk image (if its location is set inside the repo) - never part of any build
+DockerDesktopWSL/
+**/*.vhdx
