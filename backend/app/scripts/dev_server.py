@@ -67,7 +67,7 @@ async def main() -> None:
 
     async def graph_loop() -> None:
         while not stop.is_set():
-            await asyncio.sleep(15)
+            await asyncio.sleep(float(os.environ.get("DEV_GRAPH_INTERVAL_S", "15")))
             try:
                 await job.run_once()
             except Exception as e:  # noqa: BLE001

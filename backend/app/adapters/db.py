@@ -95,12 +95,21 @@ class SqlDatabase:
         return cls(engine, timeout_s=timeout_s, name=name)
 
     @classmethod
-    def sqlite_memory(cls) -> SqlDatabase:
+    def sqlite_memory(cls, timeout_s: float = 5.0) -> SqlDatabase:
+        import sqlite3
+
         from sqlalchemy import event
         from sqlalchemy.pool import StaticPool
 
+        # A NAMED shared-cache in-memory database, kept alive by a plain `keeper` connection for the life of
+        # this object. With a bare ":memory:" URL, a query cancelled by the breaker timeout makes SQLAlchemy
+        # discard the connection, and the replacement opens a NEW, empty database ("no such table" forever).
+        uri = f"file:sentinel-{uuid.uuid4().hex}?mode=memory&cache=shared"
+        keeper = sqlite3.connect(uri, uri=True, check_same_thread=False)
         engine = create_async_engine(
-            "sqlite+aiosqlite:///:memory:", poolclass=StaticPool, connect_args={"check_same_thread": False}
+            f"sqlite+aiosqlite:///{uri}&uri=true",
+            poolclass=StaticPool,
+            connect_args={"check_same_thread": False},
         )
 
         # enforce foreign keys like PostgreSQL does (SQLite ignores them by default), so tests and the
@@ -111,7 +120,9 @@ class SqlDatabase:
             cur.execute("PRAGMA foreign_keys=ON")
             cur.close()
 
-        return cls(engine, timeout_s=5.0, name="postgres")
+        db = cls(engine, timeout_s=timeout_s, name="postgres")
+        db._keeper = keeper  # type: ignore[attr-defined]  # holds the shared in-memory database open
+        return db
 
     # ------------------------------------------------------------ port methods
     @asynccontextmanager
@@ -141,3 +152,5 @@ class SqlDatabase:
 
     async def close(self) -> None:
         await self.engine.dispose()
+        if (keeper := getattr(self, "_keeper", None)) is not None:
+            keeper.close()

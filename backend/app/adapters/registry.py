@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import os
+
 import structlog
 
 from app.adapters.cache import HotStore, make_redis_client
@@ -44,7 +46,7 @@ def build_adapters(settings: Settings | None = None, *, direct: bool = False) ->
         import fakeredis  # dev dependency only
 
         return Adapters(
-            db=SqlDatabase.sqlite_memory(),
+            db=SqlDatabase.sqlite_memory(timeout_s=s.memory_db_timeout_s),
             hot=HotStore(fakeredis.aioredis.FakeRedis(), timeout_s=1.0, metered=False, name="valkey"),
             vector=VectorStore(make_qdrant_client(":memory:", None), timeout_s=5.0),
             embedder=HashEmbedder(),
@@ -79,7 +81,12 @@ def build_adapters(settings: Settings | None = None, *, direct: bool = False) ->
 
 
 def make_embedder(dense_dir: str | None) -> Embedder:
-    """Fine-tuned model if configured and loadable -> stock bge-small -> hash (never crash the API)."""
+    """Fine-tuned model if configured and loadable -> stock bge-small -> hash (never crash the API).
+
+    EMBEDDER=hash forces the hash embedder: DATA_BACKEND=memory always serves with it, so the demo image
+    trains its RAG model with the same one."""
+    if os.environ.get("EMBEDDER", "").lower() == "hash":
+        return HashEmbedder()
     if dense_dir:
         try:
             return FastEmbedder(dense_dir)

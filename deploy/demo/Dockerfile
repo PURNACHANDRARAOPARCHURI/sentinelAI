@@ -17,24 +17,28 @@ COPY frontend/ ./
 RUN npm run build
 
 FROM python:3.11-slim
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 \
-    DATA_BACKEND=memory LLM_PROVIDER=none HOST=0.0.0.0 PORT=7860 DEV_SEED_ROWS=2000 \
-    FRONTEND_DIR=/home/user/app/web PYTHONPATH=/home/user/app:/home/user/app/backend \
-    LOKY_MAX_CPU_COUNT=1 OMP_NUM_THREADS=1 \
-    HF_HOME=/home/user/.cache/hf FASTEMBED_CACHE_PATH=/home/user/.cache/fastembed
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 \
  && rm -rf /var/lib/apt/lists/* \
  && useradd -m -u 1000 user && mkdir -p /home/user/app && chown user:user /home/user/app
 WORKDIR /home/user/app
 COPY backend/requirements.txt backend/requirements.txt
-RUN pip install -r backend/requirements.txt fakeredis==2.26.2 aiosqlite==0.20.0 \
- && python -m spacy download en_core_web_sm
+RUN pip install -r backend/requirements.txt fakeredis==2.26.2 aiosqlite==0.20.0
+
+# Sized for a 512 MB / 0.1 CPU free instance (Render free plan):
+#  - EMBEDDER=hash: DATA_BACKEND=memory serves with the hash embedder, so the RAG model is trained with it too
+#  - GUARDRAILS_PRESIDIO=false saves ~95 MB (spaCy NER); regex PII masking still runs, explanations are templated
+#  - MALLOC_ARENA_MAX=2 limits glibc arena fragmentation; longer timeouts because the CPU is tiny
+ENV DATA_BACKEND=memory LLM_PROVIDER=none EMBEDDER=hash GUARDRAILS_PRESIDIO=false \
+    HOST=0.0.0.0 PORT=7860 DEV_SEED_ROWS=2000 DEV_GRAPH_INTERVAL_S=120 \
+    MEMORY_DB_TIMEOUT_S=30 AGENT_TIMEOUT_S=10 MALLOC_ARENA_MAX=2 \
+    LOKY_MAX_CPU_COUNT=1 OMP_NUM_THREADS=1 \
+    FRONTEND_DIR=/home/user/app/web PYTHONPATH=/home/user/app:/home/user/app/backend
 COPY --chown=user backend/ backend/
 COPY --chown=user ml/ ml/
 USER user
-# embedders for RAG (dense + BM25), then the bootstrap model bundle on the built-in INR simulator
-RUN python -c "from fastembed import TextEmbedding, SparseTextEmbedding; TextEmbedding('BAAI/bge-small-en-v1.5'); SparseTextEmbedding('Qdrant/bm25')" \
- && OMP_NUM_THREADS=4 LOKY_MAX_CPU_COUNT=4 python -m ml.train_all --dataset synth_upi --fast
+# bootstrap model bundle on the built-in INR simulator (a few minutes on the build machine)
+RUN OMP_NUM_THREADS=4 LOKY_MAX_CPU_COUNT=4 python -m ml.train_all --dataset synth_upi --fast --no-golden
 COPY --chown=user --from=web /web/dist web/
 EXPOSE 7860
 # A fresh random JWT secret on every start: sessions never outlive the in-memory data anyway.

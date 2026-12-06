@@ -84,7 +84,11 @@ class Guardrails:
         if self._loaded:
             return
         self._loaded = True
+        from app.config import get_settings
+
         try:
+            if not get_settings().guardrails_presidio:
+                raise RuntimeError("disabled by GUARDRAILS_PRESIDIO=false (regex PII masking only)")
             from presidio_analyzer import AnalyzerEngine
             from presidio_analyzer.nlp_engine import NlpEngineProvider
             from presidio_anonymizer import AnonymizerEngine

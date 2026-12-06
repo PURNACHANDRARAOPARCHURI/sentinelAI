@@ -70,6 +70,9 @@ class Settings(BaseSettings):
     gemini_reasoning_effort: str | None = None
     # egress gate: refuse to call a third-party LLM unless Presidio is loaded (fail closed)
     egress_require_presidio: bool = True
+    # Presidio + spaCy NER in the output guardrails (~95 MB RAM). Off only in the 512 MB demo image, where
+    # explanations are templated and the regex PII masking still runs.
+    guardrails_presidio: bool = True
 
     # --- auth
     jwt_secret: str = Field(default="dev-secret-change-me-dev-secret-change-me")
@@ -102,6 +105,7 @@ class Settings(BaseSettings):
     redis_timeout_s: float = 0.150
     qdrant_timeout_s: float = 0.600
     neon_timeout_s: float = 2.0
+    memory_db_timeout_s: float = 5.0  # DATA_BACKEND=memory (SQLite); raise it on very small CPUs (demo image)
     llm_timeout_s: float = 45.0  # async (decision already returned); 4B Q4 on a small CPU needs ~10-30 s
     agent_timeout_s: float = 0.800
     guardrail_budget_s: float = 0.150
