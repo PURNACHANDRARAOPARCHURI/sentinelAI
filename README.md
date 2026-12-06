@@ -4,6 +4,25 @@ Multi-layer AI fraud detection for Indian banking payments (UPI, IMPS, NEFT, RTG
 
 Designed and built by **[Purna Chandra Rao Parchuri](https://github.com/PURNACHANDRARAOPARCHURI)**.
 
+[![Open the live demo on Hugging Face Spaces](https://huggingface.co/datasets/huggingface/badges/resolve/main/open-in-hf-spaces-md.svg)](https://purnap909-sentinelai.hf.space)
+
+## Live demo
+**Try it in your browser: https://purnap909-sentinelai.hf.space** (Space page: [huggingface.co/spaces/Purnap909/SentinelAI](https://huggingface.co/spaces/Purnap909/SentinelAI))
+
+Log in with one of the demo accounts (password `Sentinel@123`):
+
+| Role | Login | What to try |
+|---|---|---|
+| Customer | `customer@sentinel.demo` | From account `SB0000000000`, send Rs.850 by UPI to the merchant `MR0000000001`: approved in milliseconds. Then send Rs.2,500 to the mule account `MU0000000000`: flagged for review, with the network-graph reason. Larger or unusual payments get an OTP step-up or go to review, depending on the risk score. |
+| Analyst | `analyst@sentinel.demo` | Review queue, case details, fraud-ring graph; confirm fraud, mark legitimate or escalate |
+| Admin | `admin@sentinel.demo` | Monitoring, rules, audit log |
+
+About the demo:
+- **No real SMS or e-mail is sent.** One-time passwords appear at [/demo-inbox](https://purnap909-sentinelai.hf.space/demo-inbox).
+- **It runs on the free CPU tier.** Data is synthetic and in memory, and is reset whenever the Space restarts. After a period without visitors the Space goes to sleep; the first visit then takes a minute or two to wake it.
+- **Explanations are templated.** The local LLM doesn't fit the free tier, so explanations come from SHAP and the agents' reasons instead of the LLM.
+- **Never enter real personal or banking details.**
+
 > **Read this first.** SentinelAI is a demonstration system. All bundled data is synthetic or anonymised public benchmark data. Metrics measured on synthetic datasets (synth_upi, PaySim, Sparkov, SAML-D, IBM AML) **do not show real-world fraud-detection accuracy**. Before any production use with real payment data, read [Data residency](#data-residency-and-compliance).
 
 ![SentinelAI: multi-layer AI agent system for banking fraud detection](docs/images/sentinelai-architecture.jpg)
@@ -13,21 +32,22 @@ Designed and built by **[Purna Chandra Rao Parchuri](https://github.com/PURNACHA
 ---
 
 ## Contents
-1. [What it does](#what-it-does)
-2. [How a transaction flows](#how-a-transaction-flows)
-3. [Architecture](#architecture)
-4. [Quick start](#quick-start) (no accounts / offline / managed free tier)
-5. [Setting up the free accounts](#setting-up-the-free-accounts)
-6. [Training models (Kaggle)](#training-models)
-7. [Deploying for free (Oracle Cloud Always Free)](#deploying-for-free)
-8. [Degraded modes](#degraded-modes)
-9. [Latency budget](#latency-budget)
-10. [Security](#security)
-11. [Testing](#testing)
-12. [Project layout](#project-layout)
-13. [Troubleshooting](#troubleshooting)
-14. [Data residency and compliance](#data-residency-and-compliance)
-15. [Status: what is verified](#status-what-is-verified)
+1. [Live demo](#live-demo)
+2. [What it does](#what-it-does)
+3. [How a transaction flows](#how-a-transaction-flows)
+4. [Architecture](#architecture)
+5. [Quick start](#quick-start) (no accounts / offline / managed free tier)
+6. [Setting up the free accounts](#setting-up-the-free-accounts)
+7. [Training models (Kaggle)](#training-models)
+8. [Deploying for free (Oracle Cloud Always Free)](#deploying-for-free)
+9. [Degraded modes](#degraded-modes)
+10. [Latency budget](#latency-budget)
+11. [Security](#security)
+12. [Testing](#testing)
+13. [Project layout](#project-layout)
+14. [Troubleshooting](#troubleshooting)
+15. [Data residency and compliance](#data-residency-and-compliance)
+16. [Status: what is verified](#status-what-is-verified)
 
 ---
 
@@ -213,6 +233,14 @@ The app falls back to the stock models if either fine-tuned file is missing or f
 5. Run `make up && make seed`.
 
 All images used are multi-arch (amd64/arm64). Re-check the llama.cpp server image tag if a pull fails on ARM.
+
+### Hugging Face Space: the live demo (no accounts needed)
+The [live demo](#live-demo) is one Docker container on a free CPU Space: the React build and the API on one port, on the in-memory data layer, seeded with synthetic data on start ([deploy/demo/](deploy/demo/)). To publish your own copy:
+```bash
+hf auth login                          # once, with a Hugging Face token that has write access
+python deploy/demo/publish_space.py    # uploads the committed code + the trained bundle from artifacts/
+```
+The Space builds the image itself; the first build takes about 10–15 minutes.
 
 ### Hugging Face Space (API-only fallback)
 A free CPU Space can run the API container alone, using the managed Neon, Upstash and Qdrant:

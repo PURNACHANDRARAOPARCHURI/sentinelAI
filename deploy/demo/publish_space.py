@@ -23,7 +23,7 @@ from pathlib import Path
 from huggingface_hub import HfApi
 
 ROOT = Path(__file__).resolve().parents[2]
-SKIP_PREFIXES = ("docs/", ".github/", ".vscode/")
+SKIP_TOP = {"docs", ".github", ".vscode", ".env.selfhost"}
 SKIP_SUFFIXES = (".pdf", ".jpg", ".jpeg", ".png")
 EMBEDDER = "artifacts/embed/sentinel-bge-small"
 
@@ -36,7 +36,7 @@ def stage(dst: Path) -> None:
         keep = [
             m
             for m in tf.getmembers()
-            if not m.name.startswith(SKIP_PREFIXES) and not m.name.lower().endswith(SKIP_SUFFIXES)
+            if m.name.split("/")[0] not in SKIP_TOP and not m.name.lower().endswith(SKIP_SUFFIXES)
         ]
         tf.extractall(dst, members=keep, filter="data")
     demo = ROOT / "deploy" / "demo"

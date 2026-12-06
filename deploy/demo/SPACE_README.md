@@ -19,7 +19,7 @@ Source code and documentation: https://github.com/PURNACHANDRARAOPARCHURI/Sentin
 
 | Role | E-mail | What to try |
 |---|---|---|
-| Customer | `customer@sentinel.demo` | Send Rs.850 to `MR0000000001` (approved), Rs.2,500 to the mule account `MU0000000000` (flagged), or a UPI payment above Rs.1,00,000 (OTP step-up) |
+| Customer | `customer@sentinel.demo` | From account `SB0000000000`: send Rs.850 by UPI to the merchant `MR0000000001` (approved in milliseconds), then Rs.2,500 to the mule account `MU0000000000` (flagged for review, with the network-graph reason). Larger or unusual payments get an OTP step-up or go to review, depending on the risk score. |
 | Analyst | `analyst@sentinel.demo` | Review queue, case details, fraud-ring graph |
 | Admin | `admin@sentinel.demo` | Monitoring, rules, audit log |
 
